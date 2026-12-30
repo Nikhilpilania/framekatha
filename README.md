@@ -59,13 +59,13 @@ npx framekatha --help
   "mcpServers": {
     "framekatha": {
       "command": "npx",
-      "args": ["-y", "framekatha-mcp"]
+      "args": ["-y", "-p", "framekatha", "framekatha-mcp"]
     }
   }
 }
 ```
 
-Claude Code: `claude mcp add framekatha -- npx -y framekatha-mcp`. Then ask your agent to *"make a 30s explainer reel about why popcorn pops, Hinglish captions, and QC it before showing me"* — it has the tools (`render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`) and, with `skills/framekatha/` installed, the workflow.
+Claude Code: `claude mcp add framekatha -- npx -y -p framekatha framekatha-mcp`. Then ask your agent to *"make a 30s explainer reel about why popcorn pops, Hinglish captions, and QC it before showing me"* — it has the tools (`render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`) and, with `skills/framekatha/` installed, the workflow.
 
 ## Quickstart (humans)
 
