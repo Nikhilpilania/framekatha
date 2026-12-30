@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseArgs } from '../src/cli.js';
-import { buildEncodeArgs, escapeFilterPath } from '../src/ffmpeg.js';
+import { parseArgs, buildDryRunCommand } from '../src/cli.js';
+import { buildEncodeArgs, escapeFilterPath, formatCommand, shellQuote } from '../src/ffmpeg.js';
 import { frameCount, frameTime, frameTimes } from '../src/time.js';
 
 test('frame timing is exact and wall-clock free', () => {
@@ -26,6 +26,32 @@ test('parseArgs reads a full render command', () => {
   assert.equal(opts.musicVolume, 0.35);
   assert.equal(opts.noLoudnorm, true);
   assert.equal(opts.scale, 1.5);
+});
+
+test('parseArgs reads --dry-run as a boolean render flag', () => {
+  const opts = parseArgs(['scene.html', '-o', 'out.mp4', '--duration', '6', '--dry-run']);
+  assert.equal(opts.dryRun, true);
+  assert.equal(parseArgs(['scene.html', '-o', 'out.mp4', '--duration', '6']).dryRun, undefined);
+});
+
+test('dry-run command matches the render encode args', () => {
+  const command = buildDryRunCommand({
+    output: 'out.mp4', duration: 6, fps: 24,
+    captions: [{ start: 0, end: 1, text: 'hi' }],
+    audio: [{ path: 'voice.wav' }],
+    framesDir: '/tmp/frames',
+  });
+  assert.match(command, /^ffmpeg -y -framerate 24 -i \/tmp\/frames\/f_%05d\.jpg -i voice\.wav/);
+  assert.match(command, /ass=\/tmp\/frames\/captions\.ass,fps=24,format=yuv420p/);
+  assert.match(command, /-t 6 -c:v libx264 -preset medium -crf 17 -c:a aac -b:a 160k -movflags \+faststart \/.*out\.mp4$/);
+  assert.ok(!command.includes('\n'));
+});
+
+test('formatCommand quotes spaces and shell metacharacters', () => {
+  assert.equal(shellQuote('plain-1.mp4'), 'plain-1.mp4');
+  assert.equal(shellQuote('a b.mp4'), "'a b.mp4'");
+  assert.equal(shellQuote("it's.mp4"), "'it'\\''s.mp4'");
+  assert.equal(formatCommand(['-i', 'a b.mp4']), "ffmpeg -i 'a b.mp4'");
 });
 
 test('parseArgs rejects unknown flags, missing values, bad numbers', () => {

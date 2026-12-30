@@ -82,6 +82,17 @@ export function buildEncodeArgs(opts) {
   return args;
 }
 
+/** Quote one argument for display in a shell command line. */
+export function shellQuote(value) {
+  const text = String(value);
+  return /^[A-Za-z0-9_@%+=:,./-]+$/.test(text) ? text : `'${text.replace(/'/g, `'\\''`)}'`;
+}
+
+/** Join ffmpeg args into a copy-pasteable shell command string. */
+export function formatCommand(args, { executable = 'ffmpeg' } = {}) {
+  return [executable, ...args].map(shellQuote).join(' ');
+}
+
 /** Run ffmpeg with the given args; rejects with the tail of stderr on failure. */
 export function runFfmpeg(args, { ffmpegPath = 'ffmpeg' } = {}) {
   return new Promise((resolve, reject) => {

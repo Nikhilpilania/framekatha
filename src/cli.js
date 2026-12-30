@@ -7,9 +7,12 @@
  *
  * `parseArgs` is pure and unit-tested; `main` does the I/O.
  */
-import { readFile, writeFile } from 'node:fs/promises';
+import { access, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { renderReel } from './render.js';
 import { segmentsToAss, segmentsToSrt } from './captions.js';
+import { buildEncodeArgs, formatCommand } from './ffmpeg.js';
 
 export const HELP = `framekatha — deterministic Three.js/WebGL/canvas scenes -> vertical MP4
 
@@ -43,6 +46,7 @@ Render options:
       --no-ready-wait     don't wait for window.__ready
       --frames-dir <dir>  write frames here and keep them
       --workers <n>       parallel pages rendering frame ranges (default 1)
+      --dry-run           validate inputs and print the ffmpeg command without rendering
   -h, --help              show this help
   -v, --version           show version
 
@@ -65,8 +69,8 @@ const VALUE_FLAGS = {
 };
 const BOOL_FLAGS = {
   '--no-loudnorm': 'noLoudnorm', '--no-ready-wait': 'noReadyWait',
-  '--no-highlight': 'noHighlight', '-h': 'help', '--help': 'help',
-  '-v': 'version', '--version': 'version',
+  '--no-highlight': 'noHighlight', '--dry-run': 'dryRun',
+  '-h': 'help', '--help': 'help', '-v': 'version', '--version': 'version',
 };
 const NUMERIC = new Set(['duration', 'width', 'height', 'fps', 'scale', 'audioVolume', 'musicVolume', 'crf', 'workers']);
 
@@ -106,6 +110,34 @@ async function readSegments(file) {
     throw new Error(`${file}: expected a JSON array of segments (or {"segments": [...]})`);
   }
   return segments;
+}
+
+async function assertReadable(file, label) {
+  try {
+    await access(file);
+  } catch {
+    throw new Error(`${label} not found: ${file}`);
+  }
+}
+
+/** Build the exact ffmpeg command a render would run, using a stable frames folder. */
+export function buildDryRunCommand({
+  output, duration, fps = 30, captions, audio = [], loudnorm = true,
+  crf = 17, preset = 'medium', framesDir,
+}) {
+  const frames = framesDir ? path.resolve(framesDir) : path.join(tmpdir(), 'framekatha-frames');
+  const args = buildEncodeArgs({
+    framesPattern: path.join(frames, 'f_%05d.jpg'),
+    fps,
+    output: path.resolve(output),
+    duration,
+    ...(captions?.length ? { captionsPath: path.join(frames, 'captions.ass') } : {}),
+    audio,
+    loudnorm,
+    crf,
+    preset,
+  });
+  return formatCommand(args);
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -177,6 +209,24 @@ export async function main(argv = process.argv.slice(2)) {
   if (opts.audio) audio.push({ path: opts.audio, volume: opts.audioVolume ?? 1 });
   if (opts.music) audio.push({ path: opts.music, volume: opts.musicVolume ?? 0.35 });
 
+  const captions = opts.captions ? await readSegments(opts.captions) : undefined;
+  if (opts.dryRun) {
+    if (!/^https?:\/\//.test(input)) await assertReadable(input, 'scene file');
+    for (const track of audio) await assertReadable(track.path, 'audio file');
+    console.log(buildDryRunCommand({
+      output: opts.out,
+      duration: opts.duration,
+      fps: opts.fps ?? 30,
+      captions,
+      audio,
+      loudnorm: !opts.noLoudnorm,
+      crf: opts.crf ?? 17,
+      preset: opts.preset ?? 'medium',
+      framesDir: opts.framesDir,
+    }));
+    return;
+  }
+
   const started = Date.now();
   let lastPct = -1;
   const result = await renderReel({
@@ -189,7 +239,7 @@ export async function main(argv = process.argv.slice(2)) {
     scale: opts.scale ?? 1,
     seekFunction: opts.seek,
     readyTimeoutMs: opts.noReadyWait ? 0 : 60000,
-    captions: opts.captions ? await readSegments(opts.captions) : undefined,
+    captions,
     captionOptions: opts.font ? { fontName: opts.font } : undefined,
     audio,
     loudnorm: !opts.noLoudnorm,
