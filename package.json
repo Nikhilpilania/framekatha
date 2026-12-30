@@ -65,7 +65,7 @@
     "templates": "node ./bin/framekatha.js templates"
   },
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nikhilpilania/framekatha.git"
@@ -73,5 +73,6 @@
   "homepage": "https://github.com/nikhilpilania/framekatha#readme",
   "bugs": {
     "url": "https://github.com/nikhilpilania/framekatha/issues"
-  }
+  },
+  "mcpName": "io.github.Nikhilpilania/framekatha"
 }

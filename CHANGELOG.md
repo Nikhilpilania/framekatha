@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- `--dry-run` flag: validate inputs and print the exact ffmpeg command without rendering (contributed by @Fr0styBox, PR #6 — first external contribution).
+- Official MCP Registry metadata (`server.json`, `mcpName`).
+- README: corrected MCP install command; CI installs ffmpeg for the QC test.
+
 ## 0.2.0 — agent-native reel studio
 
 - **Renamed before first release**: this project was developed under the
