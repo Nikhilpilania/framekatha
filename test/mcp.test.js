@@ -57,7 +57,7 @@ test('MCP server: handshake, tools/list, tools/call qc_video + make_captions + l
     const listed = await request('tools/list');
     const names = listed.result.tools.map((t) => t.name).sort();
     assert.deepEqual(names, [
-      'list_templates', 'make_captions', 'mux_audio', 'qc_video', 'render_scene',
+      'doctor', 'list_templates', 'make_captions', 'mux_audio', 'qc_video', 'render_scene',
     ]);
     for (const tool of listed.result.tools) {
       assert.ok(tool.description.length > 20, `${tool.name} needs a real description`);

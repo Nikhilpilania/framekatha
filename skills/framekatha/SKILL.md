@@ -57,7 +57,7 @@ tofu boxes — check with `fc-list | grep -i devanagari` before rendering.
 
 ### 3. Scene: a pure function of t
 
-Start from a template (`list_templates`: explainer / kinetic / stats) and
+Start from a template (`list_templates`: explainer / kinetic / stats / before-after; run `doctor` first on a new machine) and
 edit words/numbers, or write a scene honouring the contract:
 
 ```js

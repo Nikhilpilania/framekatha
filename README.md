@@ -12,10 +12,10 @@
 
 AI agents can now write scripts, scenes and captions — but the last mile, turning a web scene into a postable vertical video, is where pipelines break: realtime capture jitters, captions drift off the voiceover, loudness is wrong, and nobody checks the output. framekatha is that last mile, built for agents first and humans equally:
 
-- **MCP server** (`framekatha-mcp`) — `render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`. Claude Code / Claude Desktop / any MCP client can go script → scene → render → QC without touching ffmpeg.
+- **MCP server** (`framekatha-mcp`) — `render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`, `doctor`. Claude Code / Claude Desktop / any MCP client can go script → scene → render → QC without touching ffmpeg.
 - **Agent skill** (`skills/framekatha/SKILL.md`) — teaches an agent the full workflow: script beats, segment timings, the `__seek(t)` scene contract, Hinglish caption rules, draft/final renders, and mandatory QC.
 - **Deterministic engine** — frame `N` is always `__seek(N/fps)` screenshotted in headless Chromium (software WebGL, no GPU needed) and encoded by ffmpeg. Same input → same frames, every run, on any machine.
-- **Templates** — explainer, kinetic typography, and stats reels: original, procedural, zero external assets. Copy, edit words/numbers, render.
+- **Templates** — explainer, kinetic typography, stats, and before/after split-screen reels: original, procedural, zero external assets. Copy, edit words/numbers, render.
 - **Hinglish captions** — Devanagari + Latin mixed script with grapheme-aware timing/width and automatic Devanagari font selection. Built for how Indian short-form actually talks.
 - **Parallel rendering** — `--workers N` renders frame ranges on parallel pages; the frames are identical (hash-verified). Use N ≤ your spare cores: on a single-core or heavily shared machine, parallel pages contend and can be slower than `--workers 1`. Shard across machines with `frameRange`.
 
@@ -67,9 +67,19 @@ npx framekatha --help
 }
 ```
 
-Claude Code: `claude mcp add framekatha -- npx -y -p framekatha framekatha-mcp`. Then ask your agent to *"make a 30s explainer reel about why popcorn pops, Hinglish captions, and QC it before showing me"* — it has the tools (`render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`) and, with `skills/framekatha/` installed, the workflow.
+Claude Code: `claude mcp add framekatha -- npx -y -p framekatha framekatha-mcp`. Then ask your agent to *"make a 30s explainer reel about why popcorn pops, Hinglish captions, and QC it before showing me"* — it has the tools (`render_scene`, `make_captions`, `mux_audio`, `qc_video`, `list_templates`, `doctor`) and, with `skills/framekatha/` installed, the workflow.
 
 ## Quickstart (humans)
+
+Check your setup, scaffold a starter project, render it:
+
+```bash
+npx framekatha doctor        # Node / ffmpeg / Chromium / fonts, with fixes
+npx framekatha init my-reel  # scene.html + captions.json that render as-is
+cd my-reel
+npx framekatha scene.html -o reel.mp4 --duration 6 --captions captions.json
+npx framekatha qc reel.mp4 --duration 6
+```
 
 Render a bundled template:
 
@@ -99,6 +109,7 @@ npx framekatha scene.html -o reel.mp4 --duration 40 \
 | `explainer` | Hook + animated pressure-gauge diagram + fact counter; Hinglish captions | ![explainer](docs/template-explainer.png) |
 | `kinetic` | Word-by-word punchy type on colour blocks, timed to captions | ![kinetic](docs/template-kinetic.png) |
 | `stats` | Count-up hero number + animated bars (sample data — replace it) | ![stats](docs/template-stats.png) |
+| `before-after` | Animated divider wipes dull before → vivid after | — |
 
 Each template is a self-contained HTML scene + `captions.json` under `examples/templates/`. No models, no textures, no external assets.
 
@@ -141,7 +152,12 @@ Words chunk into short phrases (≤3, no one-word orphan tails, width-aware so l
 ```bash
 npx framekatha captions segments.json -o captions.ass
 npx framekatha captions segments.json -o captions.srt
+# Keep captions clear of platform UI (safe-area margins):
+npx framekatha scene.html -o reel.mp4 --duration 40 --captions segments.json --caption-preset tiktok
 ```
+
+`--caption-preset reels|tiktok|shorts|none` sets caption margins for each
+platform's action rail and description block.
 
 ## QC
 
@@ -175,6 +191,8 @@ const report = await qcVideo('reel.mp4', { duration: 40, requireAudio: true });
 ## CLI reference
 
 ```
+framekatha doctor
+framekatha init [dir] [--force]
 framekatha <scene.html|url> -o <out.mp4> --duration <seconds> [options]
 framekatha captions <segments.json> -o <out.ass|out.srt> [options]
 framekatha qc <video.mp4> [--duration <sec>]
@@ -195,20 +213,18 @@ Run `framekatha --help` for all flags (`--width/--height/--fps/--scale/--workers
 
 - [ ] Motion blur via sub-frame averaging (capture N sub-frames per output frame)
 - [ ] Transparent-background output (WebM/ProRes with alpha)
-- [ ] Caption style presets + per-word karaoke `\k` timing mode
+- [x] Caption safe-area presets (`--caption-preset reels|tiktok|shorts`)
+- [ ] Per-word karaoke `\k` timing mode
 - [ ] Watch mode: re-render only changed frame ranges
-- [ ] More templates: GSAP timeline, data-viz, before/after split
+- [x] GSAP-style timeline example (`examples/gsap/`) + before/after template
+- [ ] More templates: data-viz, talking-head overlays
 - [ ] MCP resources/prompts: scene-contract reference served to agents directly
 
 ## Contributing
 
-Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Good first issues:
-
-- Add a GSAP-timeline example scene under `examples/`
-- Caption preset: bottom-third-safe margins for TikTok vs Reels UI
-- `--format webm` output option
-- Windows path handling tests for the ffmpeg filter escaping
-- Template: before/after split-screen reel
+Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Good first issues are labelled in the
+[issue tracker](https://github.com/nikhilpilania/framekatha/issues) —
+e.g. a `--format webm` output option.
 
 ## License
 

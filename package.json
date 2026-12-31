@@ -33,7 +33,11 @@
     "examples/templates/*/captions.json",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "examples/gsap/scene.html",
+    "examples/gsap/timeline.js",
+    "examples/gsap/captions.json",
+    "examples/gsap/README.md"
   ],
   "keywords": [
     "ai-agent",
@@ -65,7 +69,7 @@
     "templates": "node ./bin/framekatha.js templates"
   },
   "type": "module",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nikhilpilania/framekatha.git"

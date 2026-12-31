@@ -21,8 +21,9 @@ import { muxAudio } from './mux.js';
 import { qcVideo } from './qc.js';
 import { listTemplates, getTemplate } from './templates.js';
 import { parseSegmentsJson, missingFileError } from './errors.js';
+import { runDoctor } from './doctor.js';
 
-export const SERVER_INFO = { name: 'framekatha', version: '0.2.1' };
+export const SERVER_INFO = { name: 'framekatha', version: '0.3.0' };
 
 const segmentSchema = z.object({
   start: z.number().min(0),
@@ -224,10 +225,23 @@ export function createMcpServer() {
     }
   });
 
+  server.registerTool('doctor', {
+    title: 'Check the render environment',
+    description: 'Check Node, ffmpeg/ffprobe, Chromium and caption fonts, with a fix '
+      + 'for each failure. Run this first when a render fails or on a new machine.',
+    inputSchema: {},
+  }, async () => {
+    try {
+      return result(await runDoctor());
+    } catch (err) {
+      return failure(err);
+    }
+  });
+
   server.registerTool('list_templates', {
     title: 'List starter reel templates',
     description: 'Bundled original procedural templates (explainer, kinetic typography, '
-      + 'stats) with scene + captions paths and suggested render settings. Copy a '
+      + 'stats, before/after split-screen) with scene + captions paths and suggested render settings. Copy a '
       + 'scene, edit the words/numbers, then render_scene it.',
     inputSchema: {},
   }, async () => result({ templates: listTemplates() }));

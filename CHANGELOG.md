@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0 — doctor, init, presets, more templates
+
+- **`framekatha doctor`** (CLI + MCP `doctor` tool): checks Node,
+  ffmpeg/ffprobe, Chromium and caption fonts, with a concrete fix per
+  failure and a non-zero exit code on hard failures.
+- **`framekatha init [dir]`**: scaffolds a starter reel (`scene.html`,
+  `captions.json`, README) that renders out of the box; refuses to
+  overwrite without `--force`.
+- **Caption safe-area presets**: `--caption-preset reels|tiktok|shorts|none`
+  (MCP: `captionPreset`) sets ASS margins that keep captions clear of
+  each platform's UI. Closes #2.
+- **Before/after split-screen template** (`before-after`). Closes #5.
+- **GSAP-style timeline example** (`examples/gsap/`): tiny original
+  seekable timeline helper (GSAP is not MIT, so it cannot be vendored)
+  with a two-line swap to real GSAP. Closes #1.
+- **Windows path tests** for ffmpeg filter escaping (drive letters, UNC,
+  apostrophes, brackets). Closes #4.
+- **Actionable errors**: missing files say where they looked, missing
+  ffmpeg prints install instructions, bad captions JSON reports
+  line/column context.
+
 ## 0.2.1
 
 - `--dry-run` flag: validate inputs and print the exact ffmpeg command without rendering (contributed by @Fr0styBox, PR #6 — first external contribution).
