@@ -87,6 +87,8 @@ export function createMcpServer() {
       musicVolume: z.number().min(0).max(2).optional(),
       loudnorm: z.boolean().optional(),
       crf: z.number().int().min(0).max(51).optional(),
+      captionPreset: z.enum(['reels', 'tiktok', 'shorts', 'none']).optional()
+        .describe('Caption safe-area margins for the target platform'),
     },
   }, async (args) => {
     try {
@@ -115,6 +117,7 @@ export function createMcpServer() {
         scale: args.scale ?? 1,
         workers: args.workers ?? 1,
         captions,
+        captionOptions: args.captionPreset ? { preset: args.captionPreset } : undefined,
         audio,
         loudnorm: args.loudnorm ?? true,
         crf: args.crf ?? 17,
@@ -147,6 +150,8 @@ export function createMcpServer() {
       highlight: z.boolean().optional(),
       fontName: z.string().optional()
         .describe('Override caption font (must be installed on the render machine)'),
+      captionPreset: z.enum(['reels', 'tiktok', 'shorts', 'none']).optional()
+        .describe('Caption safe-area margins for the target platform'),
     },
   }, async (args) => {
     try {
@@ -161,6 +166,7 @@ export function createMcpServer() {
           height: args.height ?? 1920,
           highlight: args.highlight ?? true,
           ...(args.fontName ? { fontName: args.fontName } : {}),
+          ...(args.captionPreset ? { preset: args.captionPreset } : {}),
         });
       if (args.output) {
         await mkdir(path.dirname(path.resolve(args.output)), { recursive: true });

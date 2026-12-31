@@ -24,6 +24,8 @@ const DEFAULTS = {
   fontSize: 74,
   maxWordsPerPhrase: 3,
   marginV: 400, // px from bottom at PlayRes height; keeps captions above platform UI
+  marginL: 10,
+  marginR: 10,
   primaryColour: '&H00FFFFFF', // white (ASS is &HAABBGGRR)
   highlightColour: '&H0000D7FF', // amber
   outlineColour: '&H00000000',
@@ -32,6 +34,29 @@ const DEFAULTS = {
   bold: true,
   highlight: true,
 };
+
+/** Safe-area presets: caption margins (px at 1080x1920) that keep text
+ * clear of each platform's UI chrome (action rail right, caption/
+ * description block bottom). Values are conservative starting points —
+ * platforms move their UI, so treat them as safe, not exact. */
+export const CAPTION_PRESETS = {
+  reels: { marginV: 470, marginL: 48, marginR: 168 },
+  tiktok: { marginV: 540, marginL: 48, marginR: 180 },
+  shorts: { marginV: 400, marginL: 48, marginR: 156 },
+  none: { marginV: 120, marginL: 24, marginR: 24 },
+};
+
+/** Resolve a preset name to margins, or throw listing valid names. */
+export function resolveCaptionPreset(name) {
+  if (name === undefined || name === null) return {};
+  const preset = CAPTION_PRESETS[String(name).toLowerCase()];
+  if (!preset) {
+    throw new Error(
+      `unknown caption preset "${name}" (have: ${Object.keys(CAPTION_PRESETS).join(', ')})`,
+    );
+  }
+  return { ...preset };
+}
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter
@@ -160,11 +185,15 @@ export function chunkPhrases(words, maxWords = DEFAULTS.maxWordsPerPhrase, maxWi
  * showing its phrase with the active word coloured.
  */
 export function segmentsToAss(segments, options = {}) {
-  const o = { ...DEFAULTS, ...options };
+  const preset = resolveCaptionPreset(options.preset ?? options.captionPreset);
+  const o = { ...DEFAULTS, ...preset, ...options };
+  delete o.preset; delete o.captionPreset;
   // Font size / margin defaults are tuned for 1080x1920; scale them
   // with the actual PlayRes unless the caller set them explicitly.
   if (options.fontSize === undefined) o.fontSize = Math.round(DEFAULTS.fontSize * (o.width / 1080));
-  if (options.marginV === undefined) o.marginV = Math.round(DEFAULTS.marginV * (o.height / 1920));
+  if (options.marginV === undefined) o.marginV = Math.round(o.marginV * (o.height / 1920));
+  if (options.marginL === undefined) o.marginL = Math.round(o.marginL * (o.width / 1080));
+  if (options.marginR === undefined) o.marginR = Math.round(o.marginR * (o.width / 1080));
   if (options.outline === undefined) o.outline = Math.max(1, Math.round(DEFAULTS.outline * (o.width / 1080)));
   // Hinglish captions need a Devanagari-capable font or ffmpeg renders
   // tofu boxes. ASS names one font; Noto Sans Devanagari also covers
@@ -185,7 +214,7 @@ export function segmentsToAss(segments, options = {}) {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: Cap,${o.fontName},${o.fontSize},${o.primaryColour},${o.primaryColour},${o.outlineColour},&H80000000,${o.bold ? -1 : 0},0,0,0,100,100,0,0,1,${o.outline},${o.shadow},2,10,10,${o.marginV},1`,
+    `Style: Cap,${o.fontName},${o.fontSize},${o.primaryColour},${o.primaryColour},${o.outlineColour},&H80000000,${o.bold ? -1 : 0},0,0,0,100,100,0,0,1,${o.outline},${o.shadow},2,${o.marginL},${o.marginR},${o.marginV},1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',

@@ -2,6 +2,7 @@ export { renderReel, partitionRanges } from './render.js';
 export {
   segmentsToAss, segmentsToSrt, segmentWords, chunkPhrases,
   formatAssTime, formatSrtTime, displayWidth, graphemes, hasDevanagari,
+  CAPTION_PRESETS, resolveCaptionPreset,
 } from './captions.js';
 export { frameCount, frameTime, frameTimes } from './time.js';
 export { buildEncodeArgs, runFfmpeg } from './ffmpeg.js';

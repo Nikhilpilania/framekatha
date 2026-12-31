@@ -11,7 +11,7 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { renderReel } from './render.js';
-import { segmentsToAss, segmentsToSrt } from './captions.js';
+import { segmentsToAss, segmentsToSrt, CAPTION_PRESETS } from './captions.js';
 import { buildEncodeArgs, formatCommand } from './ffmpeg.js';
 import { parseSegmentsJson, missingFileError } from './errors.js';
 
@@ -38,6 +38,7 @@ Render options:
       --fps <n>           frames per second (default 30)
       --scale <n>         supersampling factor, e.g. 1.5 (default 1)
       --captions <file>   caption segments JSON to burn in (word-highlighted)
+      --caption-preset <name>  safe-area margins: reels|tiktok|shorts|none
       --audio <file>      voice/main audio track
       --audio-volume <n>  voice volume multiplier (default 1)
       --music <file>      background music track
@@ -59,6 +60,10 @@ Caption options:
       --width/--height    PlayRes for ASS (default 1080x1920)
       --no-highlight      plain phrases, no active-word highlight
       --font <name>       caption font (default: auto; Devanagari-aware)
+      --caption-preset <name>  safe-area margins: reels|tiktok|shorts|none
+                          (--preset <name> also works here; in render mode
+                          --preset is the x264 preset unless the value is
+                          a caption preset name)
 `;
 
 const VALUE_FLAGS = {
@@ -69,6 +74,7 @@ const VALUE_FLAGS = {
   '--music': 'music', '--music-volume': 'musicVolume',
   '--crf': 'crf', '--preset': 'preset', '--seek': 'seek',
   '--frames-dir': 'framesDir', '--format': 'format', '--workers': 'workers', '--font': 'font',
+  '--caption-preset': 'captionPreset',
 };
 const BOOL_FLAGS = {
   '--no-loudnorm': 'noLoudnorm', '--no-ready-wait': 'noReadyWait',
@@ -139,6 +145,13 @@ export function buildDryRunCommand({
     preset,
   });
   return formatCommand(args);
+}
+
+/** Caption preset from --caption-preset, or --preset when its value is a preset name. */
+export function captionPresetFromOpts(opts) {
+  if (opts.captionPreset) return opts.captionPreset;
+  if (opts.preset && opts.preset.toLowerCase() in CAPTION_PRESETS) return opts.preset;
+  return undefined;
 }
 
 export async function main(argv = process.argv.slice(2)) {
@@ -214,6 +227,7 @@ export async function main(argv = process.argv.slice(2)) {
       : segmentsToAss(segments, {
         width: opts.width ?? 1080, height: opts.height ?? 1920,
         highlight: !opts.noHighlight,
+        ...(captionPresetFromOpts(opts) ? { preset: captionPresetFromOpts(opts) } : {}),
         ...(opts.font ? { fontName: opts.font } : {}),
       });
     await writeFile(opts.out, text);
@@ -261,11 +275,14 @@ export async function main(argv = process.argv.slice(2)) {
     seekFunction: opts.seek,
     readyTimeoutMs: opts.noReadyWait ? 0 : 60000,
     captions,
-    captionOptions: opts.font ? { fontName: opts.font } : undefined,
+    captionOptions: {
+      ...(opts.font ? { fontName: opts.font } : {}),
+      ...(captionPresetFromOpts(opts) ? { preset: captionPresetFromOpts(opts) } : {}),
+    },
     audio,
     loudnorm: !opts.noLoudnorm,
     crf: opts.crf ?? 17,
-    preset: opts.preset ?? 'medium',
+    preset: (opts.preset && !(opts.preset.toLowerCase() in CAPTION_PRESETS)) ? opts.preset : 'medium',
     framesDir: opts.framesDir,
     keepFrames: Boolean(opts.framesDir),
     workers: opts.workers ?? 1,
