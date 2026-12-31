@@ -92,7 +92,7 @@ test('MCP server: handshake, tools/list, tools/call qc_video + make_captions + l
     });
     assert.deepEqual(
       templates.result.structuredContent.templates.map((t) => t.id),
-      ['explainer', 'kinetic', 'stats'],
+      ['explainer', 'kinetic', 'stats', 'before-after'],
     );
 
     // Bad input is a tool error, not a crash.

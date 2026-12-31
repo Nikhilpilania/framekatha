@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>framekatha template — before/after split-screen</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Before/after split-screen template: an animated divider wipes between
+// a dull "before" and a vivid "after". Replace drawScene's shapes with
+// your own (or draw two images with drawImage + clip). Zero assets.
+// Beats: 0-1.5s before only, 1.5-4s divider sweeps, 4-6s after + payoff.
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, U = 1;
+function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; U = W / 1080; }
+addEventListener('resize', resize); resize();
+
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const easeInOut = (x) => { const c = clamp01(x); return c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2) / 2; };
+
+// Same composition both sides; `vivid` switches palette + saturation feel.
+function drawScene(t, vivid) {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  if (vivid) { grad.addColorStop(0, '#123a6d'); grad.addColorStop(1, '#0b7a5c'); }
+  else { grad.addColorStop(0, '#3a3a40'); grad.addColorStop(1, '#232328'); }
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // Sun / moon disc.
+  ctx.beginPath();
+  ctx.arc(W * 0.5, H * 0.34, 150 * U, 0, Math.PI * 2);
+  ctx.fillStyle = vivid ? '#ffd23f' : '#8a8a90'; ctx.fill();
+  // Hills.
+  const hills = vivid ? ['#17b978', '#0e8a5f', '#0a6b4a'] : ['#4a4a50', '#3c3c42', '#2e2e34'];
+  hills.forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 24 * U) {
+      const y = H * (0.62 + i * 0.1) + Math.sin(x / (180 * U) + i * 2.1 + t * 0.25) * 42 * U;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  });
+  // Rising particles only in the vivid half — motion sells the upgrade.
+  if (vivid) {
+    for (let i = 0; i < 26; i += 1) {
+      const px = ((i * 173) % 1000 + 40) * U;
+      const py = H - (((t * 90 + i * 137) % 1100) * U);
+      ctx.fillStyle = 'rgba(255,210,63,0.8)';
+      ctx.beginPath(); ctx.arc(px, py, 7 * U, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function label(text, x, bg, fg) {
+  ctx.font = `900 ${64 * U}px system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + 64 * U;
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.roundRect(x - w / 2, 150 * U, w, 104 * U, 24 * U); ctx.fill();
+  ctx.fillStyle = fg; ctx.textAlign = 'center';
+  ctx.fillText(text, x, 150 * U + 72 * U);
+}
+
+window.__seek = (t) => {
+  // Divider position: parked right (all before), sweeps left, settles
+  // with a gentle sway so the split stays readable.
+  let split;
+  if (t < 1.5) split = 1;
+  else if (t < 4) split = 1 - easeInOut((t - 1.5) / 2.5);
+  else split = 0.5 + Math.sin((t - 4) * 1.6) * 0.06;
+  const splitX = split * W;
+
+  drawScene(t, false); // before = full frame underneath
+  ctx.save();
+  ctx.beginPath(); ctx.rect(splitX, 0, W - splitX, H); ctx.clip();
+  drawScene(t, true); // after = clipped to the right of the divider
+  ctx.restore();
+
+  if (split > 0.02 && split < 0.98) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(splitX - 4 * U, 0, 8 * U, H);
+    ctx.beginPath(); ctx.arc(splitX, H * 0.5, 52 * U, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd23f'; ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = `900 ${54 * U}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.fillText('<>', splitX, H * 0.5 + 19 * U);
+  }
+  if (split > 0.25) label('BEFORE', W * 0.25, 'rgba(20,20,24,0.85)', '#cfcfd6');
+  if (split < 0.75) label('AFTER', W * 0.75, '#ffd23f', '#111111');
+};
+window.__seek(0);
+window.__ready = true;
+</script>
+</body>
+</html>

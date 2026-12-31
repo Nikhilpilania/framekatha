@@ -117,7 +117,7 @@ test('buildMuxArgs copies picture, mixes audio, loudnorms', () => {
 
 test('templates exist, honour the seek contract, captions parse', () => {
   const templates = listTemplates();
-  assert.deepEqual(templates.map((t) => t.id), ['explainer', 'kinetic', 'stats']);
+  assert.deepEqual(templates.map((t) => t.id), ['explainer', 'kinetic', 'stats', 'before-after']);
   for (const t of templates) {
     assert.ok(existsSync(t.scenePath), t.scenePath);
     assert.ok(existsSync(t.captionsPath), t.captionsPath);

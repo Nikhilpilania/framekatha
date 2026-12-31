@@ -48,6 +48,19 @@ export const TEMPLATES = [
     scene: 'examples/templates/stats/scene.html',
     captions: 'examples/templates/stats/captions.json',
   },
+  {
+    id: 'before-after',
+    name: 'Before/after split-screen',
+    description: 'Animated divider wipes between a dull before and a vivid '
+      + 'after of the same composition. For edits, grades, makeovers and '
+      + 'product transformations; swap in your own two states.',
+    duration: 6,
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    scene: 'examples/templates/before-after/scene.html',
+    captions: 'examples/templates/before-after/captions.json',
+  },
 ];
 
 /** Templates with absolute scene/captions paths resolved. */
