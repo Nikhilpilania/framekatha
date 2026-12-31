@@ -206,7 +206,6 @@ Issues and PRs are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Good firs
 - Caption preset: bottom-third-safe margins for TikTok vs Reels UI
 - `--format webm` output option
 - Windows path handling tests for the ffmpeg filter escaping
-- A `--dry-run` flag that prints the ffmpeg command without rendering
 - Template: before/after split-screen reel
 
 ## License

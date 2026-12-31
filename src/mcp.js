@@ -21,7 +21,7 @@ import { muxAudio } from './mux.js';
 import { qcVideo } from './qc.js';
 import { listTemplates, getTemplate } from './templates.js';
 
-export const SERVER_INFO = { name: 'framekatha', version: '0.2.0' };
+export const SERVER_INFO = { name: 'framekatha', version: '0.2.1' };
 
 const segmentSchema = z.object({
   start: z.number().min(0),
