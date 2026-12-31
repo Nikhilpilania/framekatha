@@ -5,3 +5,4 @@ frames/
 # Local drafts, not part of the published repo:
 LAUNCH.md
 APPLICATION.md
+*.tgz
