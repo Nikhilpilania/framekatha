@@ -1,5 +1,7 @@
 # framekatha
 
+[![Nikhilpilania/framekatha MCP server](https://glama.ai/mcp/servers/Nikhilpilania/framekatha/badges/score.svg)](https://glama.ai/mcp/servers/Nikhilpilania/framekatha)
+
 **The agent-native reel studio: an MCP server + agent skill + deterministic render engine that turns web scenes into vertical MP4 — seek to each frame instead of recording in realtime.**
 
 *frame + katha (कथा, "story"): every frame of the story, exactly where you put it.*
