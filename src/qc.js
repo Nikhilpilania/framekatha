@@ -9,6 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import { access } from 'node:fs/promises';
+import { missingBinaryError, missingFileError } from './errors.js';
 
 export const DEFAULT_SPEC = {
   aspect: 'vertical', // height > width
@@ -32,9 +33,7 @@ function run(cmd, args) {
     let stderr = '';
     proc.stdout.on('data', (c) => { stdout += c; });
     proc.stderr.on('data', (c) => { stderr += c; });
-    proc.on('error', (err) => reject(new Error(
-      `could not start ${cmd}: ${err.message}. Is ffmpeg/ffprobe installed and on PATH?`,
-    )));
+    proc.on('error', (err) => reject(missingBinaryError(cmd, err)));
     proc.on('close', (code) => resolve({ code, stdout, stderr }));
   });
 }
@@ -126,12 +125,12 @@ export async function measureLoudness(file, { ffmpegPath = 'ffmpeg' } = {}) {
  */
 export async function qcVideo(file, opts = {}) {
   if (!file) throw new TypeError('qcVideo: file is required');
-  await access(file).catch(() => { throw new Error(`qcVideo: file not found: ${file}`); });
+  await access(file).catch(() => { throw missingFileError('qcVideo: video file', file); });
   const { measureLoudness: wantLoudness = true, ffprobePath = 'ffprobe', ffmpegPath, ...spec } = opts;
   const { code, stdout, stderr } = await run(ffprobePath, [
     '-v', 'error', '-show_streams', '-show_format', '-of', 'json', file,
   ]);
-  if (code !== 0) throw new Error(`ffprobe failed for ${file}:\n${stderr.slice(-500)}`);
+  if (code !== 0) throw new Error(`ffprobe could not read ${file} (is it a valid video?):\n${stderr.slice(-500)}`);
   const probe = JSON.parse(stdout);
   const hasAudio = (probe.streams ?? []).some((st) => st.codec_type === 'audio');
   const loudness = wantLoudness && hasAudio

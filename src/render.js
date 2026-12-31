@@ -16,7 +16,8 @@
  * does on a busy machine. The same input always produces the same
  * frames, so renders are reproducible and diffable.
  */
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, mkdir, access } from 'node:fs/promises';
+import { missingFileError } from './errors.js';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -112,6 +113,12 @@ export async function renderReel(opts) {
     throw new RangeError(`frameRange must satisfy 0 <= start < end <= ${total}, got [${rangeStart},${rangeEnd})`);
   }
 
+  if (!/^(https?|file):\/\//.test(input)) {
+    await access(input).catch(() => { throw missingFileError('scene file', input); });
+  }
+  for (const track of audio) {
+    await access(track.path).catch(() => { throw missingFileError('audio file', track.path); });
+  }
   const { default: puppeteer } = await import('puppeteer');
   const framesDir = givenFramesDir
     ? path.resolve(givenFramesDir)
@@ -136,6 +143,12 @@ export async function renderReel(opts) {
         // machine, GPU or not — part of the determinism guarantee.
         '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
       ],
+    }).catch((err) => {
+      throw new Error(
+        `could not launch Chromium: ${err.message}\n`
+        + '  Run `framekatha doctor` — it checks Chromium and prints the fix '
+        + '(usually: npx puppeteer browsers install chrome).',
+      );
     });
     let done = 0;
     const renderRange = async ([start, end]) => {
@@ -150,7 +163,9 @@ export async function renderReel(opts) {
         page.on('console', (msg) => {
           if (msg.type() === 'error') console.error(`[framekatha] scene console: ${msg.text()}`);
         });
-        await page.goto(toUrl(input), { waitUntil: 'load', timeout: 60000 });
+        await page.goto(toUrl(input), { waitUntil: 'load', timeout: 60000 }).catch((err) => {
+          throw new Error(`could not load scene ${input}: ${err.message}`);
+        });
         if (readyTimeoutMs > 0) {
           await page.waitForFunction('window.__ready === true', { timeout: readyTimeoutMs })
             .catch(() => {

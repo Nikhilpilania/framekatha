@@ -20,6 +20,7 @@ import { segmentsToAss, segmentsToSrt } from './captions.js';
 import { muxAudio } from './mux.js';
 import { qcVideo } from './qc.js';
 import { listTemplates, getTemplate } from './templates.js';
+import { parseSegmentsJson, missingFileError } from './errors.js';
 
 export const SERVER_INFO = { name: 'framekatha', version: '0.2.1' };
 
@@ -52,12 +53,10 @@ function failure(err) {
 }
 
 async function readSegmentsFile(file) {
-  const parsed = JSON.parse(await readFile(file, 'utf8'));
-  const segments = Array.isArray(parsed) ? parsed : parsed.segments;
-  if (!Array.isArray(segments)) {
-    throw new Error(`${file}: expected a JSON array of segments (or {"segments": [...]})`);
-  }
-  return segments;
+  const text = await readFile(file, 'utf8').catch(() => {
+    throw missingFileError('captions file', file);
+  });
+  return parseSegmentsJson(text, file);
 }
 
 export function createMcpServer() {

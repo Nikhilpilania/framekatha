@@ -7,6 +7,7 @@
  * unit-tested and inspected (`--dry-run` in the CLI prints it).
  */
 import { spawn } from 'node:child_process';
+import { missingBinaryError } from './errors.js';
 
 /** Escape a path for use inside an ffmpeg filter argument (ass=...). */
 export function escapeFilterPath(path) {
@@ -99,12 +100,10 @@ export function runFfmpeg(args, { ffmpegPath = 'ffmpeg' } = {}) {
     const proc = spawn(ffmpegPath, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     proc.stderr.on('data', (chunk) => { stderr += chunk; });
-    proc.on('error', (err) => reject(new Error(
-      `could not start ffmpeg (${ffmpegPath}): ${err.message}. Is ffmpeg installed and on PATH?`,
-    )));
+    proc.on('error', (err) => reject(missingBinaryError(ffmpegPath, err)));
     proc.on('close', (code) => {
       if (code === 0) resolve();
-      else reject(new Error(`ffmpeg exited with code ${code}:\n${stderr.split('\n').slice(-25).join('\n')}`));
+      else reject(new Error(`ffmpeg exited with code ${code}. Last output:\n${stderr.split('\n').slice(-25).join('\n')}\nHint: run \`framekatha doctor\` to check ffmpeg/fonts, and check input paths exist.`));
     });
   });
 }

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { renderReel } from './render.js';
 import { segmentsToAss, segmentsToSrt } from './captions.js';
 import { buildEncodeArgs, formatCommand } from './ffmpeg.js';
+import { parseSegmentsJson, missingFileError } from './errors.js';
 
 export const HELP = `framekatha — deterministic Three.js/WebGL/canvas scenes -> vertical MP4
 
@@ -20,6 +21,8 @@ Usage:
   framekatha <scene.html|url> -o <out.mp4> --duration <seconds> [options]
   framekatha captions <segments.json> -o <out.ass|out.srt> [options]
   framekatha qc <video.mp4> [--duration <sec>]   check a render against reel specs
+  framekatha doctor                              check Node/ffmpeg/Chromium/fonts, with fixes
+  framekatha init [dir] [--force]                scaffold a starter reel project
   framekatha templates                           list bundled starter templates
   framekatha mcp                                 run the MCP server (stdio) for AI agents
 
@@ -69,7 +72,7 @@ const VALUE_FLAGS = {
 };
 const BOOL_FLAGS = {
   '--no-loudnorm': 'noLoudnorm', '--no-ready-wait': 'noReadyWait',
-  '--no-highlight': 'noHighlight', '--dry-run': 'dryRun',
+  '--no-highlight': 'noHighlight', '--dry-run': 'dryRun', '--force': 'force',
   '-h': 'help', '--help': 'help', '-v': 'version', '--version': 'version',
 };
 const NUMERIC = new Set(['duration', 'width', 'height', 'fps', 'scale', 'audioVolume', 'musicVolume', 'crf', 'workers']);
@@ -104,19 +107,17 @@ export function parseArgs(argv) {
 }
 
 async function readSegments(file) {
-  const parsed = JSON.parse(await readFile(file, 'utf8'));
-  const segments = Array.isArray(parsed) ? parsed : parsed.segments;
-  if (!Array.isArray(segments)) {
-    throw new Error(`${file}: expected a JSON array of segments (or {"segments": [...]})`);
-  }
-  return segments;
+  const text = await readFile(file, 'utf8').catch(() => {
+    throw missingFileError('captions file', file);
+  });
+  return parseSegmentsJson(text, file);
 }
 
 async function assertReadable(file, label) {
   try {
     await access(file);
   } catch {
-    throw new Error(`${label} not found: ${file}`);
+    throw missingFileError(label, file);
   }
 }
 
@@ -155,6 +156,26 @@ export async function main(argv = process.argv.slice(2)) {
   if (opts.positional[0] === 'mcp') {
     const { startMcpServer } = await import('./mcp.js');
     await startMcpServer();
+    return;
+  }
+
+  if (opts.positional[0] === 'doctor') {
+    const { runDoctor, formatDoctorReport } = await import('./doctor.js');
+    const report = await runDoctor();
+    console.log(formatDoctorReport(report));
+    if (!report.pass) process.exitCode = 1;
+    return;
+  }
+
+  if (opts.positional[0] === 'init') {
+    const { initProject } = await import('./init.js');
+    const dir = opts.positional[1] ?? 'my-reel';
+    const { dir: target, files } = await initProject(dir, { force: Boolean(opts.force) });
+    console.log(`created ${target} (${files.join(', ')})`);
+    console.log('next:');
+    console.log(`  cd ${dir}`);
+    console.log('  npx framekatha scene.html -o reel.mp4 --duration 6 --captions captions.json');
+    console.log('  npx framekatha qc reel.mp4 --duration 6');
     return;
   }
 

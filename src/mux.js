@@ -7,6 +7,7 @@
 import { access, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { runFfmpeg } from './ffmpeg.js';
+import { missingFileError } from './errors.js';
 
 /** Pure ffmpeg arg builder (unit-tested). */
 export function buildMuxArgs(opts) {
@@ -65,8 +66,9 @@ export async function muxAudio(opts) {
     ...(music ? [{ path: music, volume: musicVolume }] : []),
   ];
   if (audio.length === 0) throw new TypeError('muxAudio: provide voice, music, or audio[]');
-  for (const file of [video, ...audio.map((t) => t.path)]) {
-    await access(file).catch(() => { throw new Error(`muxAudio: file not found: ${file}`); });
+  await access(video).catch(() => { throw missingFileError('muxAudio: video file', video); });
+  for (const track of audio) {
+    await access(track.path).catch(() => { throw missingFileError('muxAudio: audio file', track.path); });
   }
   await mkdir(path.dirname(path.resolve(output)), { recursive: true });
   await runFfmpeg(buildMuxArgs({ video, output: path.resolve(output), audio, duration, loudnorm }));
